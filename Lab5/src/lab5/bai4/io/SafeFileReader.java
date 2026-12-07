@@ -2,6 +2,13 @@ package lab5.bai4.io;
 
 import lab5.model.Student;
 
+import java.io.BufferedReader;
+import java.io.EOFException;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.StreamCorruptedException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,7 +31,40 @@ public class SafeFileReader {
      *   Hỏi SV: vì sao 2 catch đầu phải đặt TRƯỚC IOException?
      */
     public static List<Student> readBinary(String path) {
-        // TODO
+        File file = new File(path);
+        if (!file.exists()) {
+            System.out.println("[!] File không tồn tại: " + path);
+            return new ArrayList<>();
+        }
+        if (file.length() == 0) {
+            System.out.println("[!] File rỗng: " + path);
+            return new ArrayList<>();
+        }
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(file))) {
+            Object obj = ois.readObject();
+            if (obj instanceof List<?>) {
+                List<?> list = (List<?>) obj;
+                // Kiểm tra xem tất cả phần tử có phải Student không
+                for (Object item : list) {
+                    if (!(item instanceof Student)) {
+                        System.out.println("[!] File không chứa danh sách Student: " + path);
+                        return new ArrayList<>();
+                    }
+                }
+                return (List<Student>) list;
+            } else {
+                System.out.println("[!] File không chứa danh sách: " + path);
+                return new ArrayList<>();
+            }
+        } catch (StreamCorruptedException e) {
+            System.out.println("[!] Sai định dạng (không phải file đối tượng Java): " + path);
+        } catch (EOFException e) {
+            System.out.println("[!] File bị cắt cụt / thiếu dữ liệu: " + path);
+        } catch (ClassNotFoundException e) {
+            System.out.println("[!] Lỗi ClassNotFoundException: " + e.getMessage());
+        } catch (IOException e) {
+            System.out.println("[!] Lỗi đọc file: " + e.getMessage());
+        }
         System.out.println("   (readBinary() chưa cài đặt)");
         return new ArrayList<>();
     }
@@ -39,8 +79,39 @@ public class SafeFileReader {
      *   - catch FileNotFoundException, IOException
      */
     public static List<Student> readText(String path) {
-        // TODO
-        System.out.println("   (readText() chưa cài đặt)");
+        File file = new File(path);
+        if (!file.exists()) {
+            System.out.println("[!] File không tồn tại: " + path);
+            return new ArrayList<>();
+        }
+        if (file.length() == 0) {
+            System.out.println("[!] File rỗng: " + path);
+            return new ArrayList<>();
+        }
+        try (BufferedReader br = new BufferedReader(new java.io.FileReader(file, java.nio.charset.StandardCharsets.UTF_8))) {
+            List<Student> students = new ArrayList<>();
+            String line;
+            int lineNumber = 0;
+            while ((line = br.readLine()) != null) {
+                lineNumber++;
+                String[] parts = line.split(",");
+                if (parts.length != 3) {
+                    System.out.println("[!] Dòng " + lineNumber + " thiếu cột: " + line);
+                    continue;
+                }
+                try {
+                    String id = parts[0].trim();
+                    String name = parts[1].trim();
+                    double gpa = Double.parseDouble(parts[2].trim());
+                    students.add(new Student(id, name, gpa));
+                } catch (NumberFormatException e) {
+                    System.out.println("[!] Dòng " + lineNumber + " GPA không phải số: " + line);
+                }
+            }
+            return students;
+        } catch (IOException e) {
+            System.out.println("[!] Lỗi đọc file: " + e.getMessage());
+        }
         return new ArrayList<>();
     }
 }
