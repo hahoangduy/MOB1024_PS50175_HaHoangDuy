@@ -1,11 +1,11 @@
-package service;
+package Buoi2.src.service;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import Model.Student;
+import Buoi2.src.Model.Student;
 
 public class StudentService {
     List<Student> students = new ArrayList<>();
